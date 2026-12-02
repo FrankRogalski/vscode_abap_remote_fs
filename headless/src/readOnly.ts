@@ -27,6 +27,7 @@ export const TOOL_ACCESS: Record<string, Rule> = {
   abapfs_get_object_source: "read",
   abapfs_search_object_source: "read",
   abapfs_get_object_info: "read",
+  abapfs_get_object_outline: "read", // headless-only (tools/outlineTool.ts)
   abapfs_batch_get_lines: "read",
   abapfs_get_object_by_uri: "read",
   abapfs_get_object_url: "read",

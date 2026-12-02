@@ -2,6 +2,7 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "types": ["node", "vitest/globals"],
+    "allowImportingTsExtensions": true,
     "paths": {
       "upstream:*": ["../client/src/*"],
       "upstream-dep:*": ["../client/node_modules/*"]

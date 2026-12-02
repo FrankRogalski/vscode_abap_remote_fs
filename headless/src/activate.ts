@@ -16,6 +16,8 @@ import { assertToolAllowed, clientKey, installAdtGuard } from "./readOnly"
 import { createExtensionContext, type SecretResolver } from "./context"
 import { log, setLogLevel } from "./log"
 import { runtime, type ContributedTool } from "./vscode/impl"
+import { OUTLINE_TOOL, OUTLINE_TOOL_CONTRIBUTION, OutlineTool } from "./tools/outlineTool"
+import { describeShapedTool, installResultShaping } from "./tools/resultShaping"
 
 const manifest = packageJSON as any
 
@@ -118,7 +120,8 @@ export function applyConfig(cfg: HeadlessConfig) {
 
   runtime.contributedTools.clear()
   for (const t of (manifest.contributes?.languageModelTools ?? []) as ContributedTool[])
-    runtime.contributedTools.set(t.name, t)
+    runtime.contributedTools.set(t.name, describeShapedTool(t))
+  runtime.contributedTools.set(OUTLINE_TOOL, OUTLINE_TOOL_CONTRIBUTION as ContributedTool)
 
   runtime.extensionIds.clear()
   for (const e of cfg.extensions) runtime.extensionIds.add(e.toLowerCase())
@@ -152,6 +155,30 @@ export interface HeadlessRuntime {
   /** id of the read-only system an ADT client belongs to */
   readOnlySystemOf(client: unknown): string | undefined
   dispose(): Promise<void>
+}
+
+/** tools only the headless server offers, built on upstream's search, client and tool guard */
+async function registerHeadlessTools(context: ReturnType<typeof createExtensionContext>) {
+  const { getSearchService } = await import("upstream:services/abapSearchService")
+  const { getOrCreateClient } = await import("upstream:adt/conections")
+  const { assertToolInvocationAuthorized } = await import("upstream:services/lm-tools/toolGuard")
+  const { registerToolWithRegistry } = await import("upstream:services/lm-tools/toolRegistry")
+  const tool = new OutlineTool({
+    async searchObjects(connectionId, name, type) {
+      const hits = await getSearchService(connectionId).searchObjects(
+        name,
+        type ? [type] : undefined,
+        1
+      )
+      return hits?.[0] as any
+    },
+    async getSource(connectionId, uri, version) {
+      const client = await getOrCreateClient(connectionId)
+      return client.getObjectSource(uri, { version })
+    },
+    authorize: options => assertToolInvocationAuthorized(options as any)
+  })
+  context.subscriptions.push(registerToolWithRegistry(OUTLINE_TOOL, tool as any))
 }
 
 export async function activateHeadless(cfg: HeadlessConfig): Promise<HeadlessRuntime> {
@@ -219,6 +246,8 @@ export async function activateHeadless(cfg: HeadlessConfig): Promise<HeadlessRun
   // registered separately in upstream's activate()
   const { registerChatTools } = await import("upstream:adt/ai/tools")
   registerChatTools(context as any)
+  await registerHeadlessTools(context)
+  installResultShaping()
 
   return {
     context,

@@ -431,6 +431,8 @@ export const runtime = {
   ownExtension: undefined as undefined | { id: string; [k: string]: unknown },
   /** awaited before every tool invocation, e.g. to connect the systems a call refers to */
   beforeToolInvoke: undefined as undefined | ((name: string, input: unknown) => Promise<void>),
+  /** may replace a tool's result, e.g. to make it shorter for models */
+  afterToolInvoke: undefined as undefined | ((name: string, result: unknown) => Promise<unknown>),
   setSetting(key: string, value: unknown) {
     runtime.settings.set(key, value)
     configChanged.fire({
@@ -1061,7 +1063,8 @@ export const lm = {
       const original = tool.invoke.bind(tool)
       tool.invoke = async (options: { input?: unknown }, token: unknown) => {
         await runtime.beforeToolInvoke?.(name, options?.input)
-        return original(options, token)
+        const result = await original(options, token)
+        return runtime.afterToolInvoke ? runtime.afterToolInvoke(name, result) : result
       }
       tool.__headlessWrapped = true
     }
