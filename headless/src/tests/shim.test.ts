@@ -47,7 +47,10 @@ describe("vscode shim", () => {
     lm.registerTool("t_tool", tool)
     expect(await tool.invoke({ input: { v: 21 } }, undefined)).toBe(42)
     expect(seen).toEqual([{ v: 21 }])
+    runtime.afterToolInvoke = async (n, result) => `${n}:${result}`
+    expect(await tool.invoke({ input: { v: 1 } }, undefined)).toBe("t_tool:2")
     runtime.beforeToolInvoke = undefined
+    runtime.afterToolInvoke = undefined
   })
 
   it("stubs unknown API without throwing", () => {

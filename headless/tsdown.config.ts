@@ -2,12 +2,14 @@ import { cpSync, copyFileSync, existsSync, mkdirSync, realpathSync } from "node:
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { defineConfig } from "tsdown"
+import { upstreamPatchPlugin } from "./src/build/upstreamPatches.ts"
 
 // Bundles upstream's client sources (client/src) together with the headless runtime into a
 // single ESM file. Upstream code is consumed untouched; the only interventions are:
 //   - "vscode" is aliased to the generated shim (src/vscode/index.ts)
 //   - every import of client/src/langClient.ts is redirected to src/overrides/langClient.ts
 //   - one upstream module-internal binding gets an extra export appended (see `exposeInternals`)
+//   - a few tool outputs are patched at build time (see src/build/upstreamPatches.ts)
 // A build error here after an upstream merge means one of those hooks no longer matches.
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -97,5 +99,5 @@ export default defineConfig({
     resolve: { alias: { vscode: at("src/vscode/index.ts") } }
   },
   outputOptions: { codeSplitting: false, banner: "#!/usr/bin/env node" },
-  plugins: [upstreamPlugin, copyAssets]
+  plugins: [upstreamPlugin, upstreamPatchPlugin(clientSrc), copyAssets]
 })

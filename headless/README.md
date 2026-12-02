@@ -156,7 +156,7 @@ connection code.
 
 ## What works and what doesn't
 
-All 47 tools upstream exposes over MCP are served, and the ones that talk to SAP run upstream's own
+All tools upstream exposes over MCP are served, and the ones that talk to SAP run upstream's own
 code paths: search, source, write (`replace_string_in_abap_object`, with upstream's locking and
 transport handling), activation, ATC, unit tests, SQL, transports, where-used, dumps, traces,
 version history, text elements, object creation, and so on.
@@ -176,6 +176,23 @@ Some upstream behaviour depends on the editor itself and is adapted or unavailab
 - **Authentication.** `basic` and `cert` work. `browser_sso`, `kerberos` and `oauth_onprem` need a
   browser or Windows SSPI and are untested headless.
 
+## Additions for models
+
+The headless server adds a few things on top of upstream, all of them in `headless/`:
+
+- **`abapfs_get_object_outline`** returns the structure of a class, interface or program in one short
+  answer: the class header (superclass, `FINAL`, `CREATE`), each section, and one line per
+  declaration (`METHODS` with full signatures, `DATA`, `CONSTANTS`, `TYPES`, `INTERFACES`, `ALIASES`,
+  `EVENTS`) with its line number and the line range of each method's implementation. FORM, FUNCTION,
+  MODULE and INCLUDE statements are listed too. With `includeLocalTypes` it also outlines a class's
+  local definitions, implementations, macros and test classes includes. Code:
+  [src/tools](src/tools).
+- **Line numbers.** `abapfs_get_object_source` and `abapfs_batch_get_lines` prefix every line with
+  its number and a tab. The descriptions of those tools and of `replace_string_in_abap_object` tell
+  models to leave the prefix out of `oldString`.
+- **Shorter results.** `abapfs_find_usages` lists one line per reference instead of five, and
+  `abapfs_analyze_object_relations` returns JSON without indentation.
+
 ## How it works
 
 - `scripts/gen-vscode-shim.mjs` reads `@types/vscode` and generates `src/vscode/index.ts`, which has
@@ -190,6 +207,12 @@ Some upstream behaviour depends on the editor itself and is adapted or unavailab
   redirects `langClient.ts` to [an override](src/overrides/langClient.ts) that replaces only
   `triggerSyntaxCheck`, and appends two exports to upstream modules: `createMcpServer` and a setter
   for `extension.ts`'s `context`. If upstream renames either, the build fails loudly.
+- The line numbers are text patches that the build applies to two upstream tool sources in memory
+  ([src/build/upstreamPatches.ts](src/build/upstreamPatches.ts)); the tests use the same patches.
+  Each patch must match exactly once, or the build and the tests fail and name it.
+- Result shaping ([src/tools/resultShaping.ts](src/tools/resultShaping.ts)) runs after a tool
+  returns. A result in a layout it does not recognise passes through unchanged. Its tests run
+  upstream's real tools, so a layout change upstream makes the nightly verification fail.
 - The fork changes exactly one upstream file: `pnpm-workspace.yaml` gets a `- headless` line.
 
 ## Staying in sync with upstream
