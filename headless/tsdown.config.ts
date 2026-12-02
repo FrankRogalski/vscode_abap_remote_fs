@@ -7,7 +7,7 @@ import { defineConfig } from "tsdown"
 // single ESM file. Upstream code is consumed untouched; the only interventions are:
 //   - "vscode" is aliased to the generated shim (src/vscode/index.ts)
 //   - every import of client/src/langClient.ts is redirected to src/overrides/langClient.ts
-//   - two upstream module-internal bindings get an extra export appended (see `exposeInternals`)
+//   - one upstream module-internal binding gets an extra export appended (see `exposeInternals`)
 // A build error here after an upstream merge means one of those hooks no longer matches.
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -17,10 +17,6 @@ const LANGCLIENT = resolve(clientSrc, "langClient.ts")
 const LANGCLIENT_OVERRIDE = at("src/overrides/langClient.ts")
 
 const exposeInternals: Record<string, { needle: RegExp; append: string }> = {
-  [resolve(clientSrc, "services/mcpServer.ts")]: {
-    needle: /\nfunction createMcpServer\(\)/,
-    append: "\nexport { createMcpServer as __headlessCreateMcpServer }\n"
-  },
   [resolve(clientSrc, "extension.ts")]: {
     needle: /\nexport let context: ExtensionContext/,
     append: "\nexport function __headlessSetContext(c: ExtensionContext) { context = c }\n"

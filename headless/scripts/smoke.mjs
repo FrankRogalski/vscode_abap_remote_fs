@@ -11,9 +11,9 @@ import { createRequire } from "node:module"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const require = createRequire(join(here, "..", "package.json"))
-const sdk = p => import(pathToFileURL(require.resolve(`@modelcontextprotocol/sdk/${p}`)).href)
-const { Client } = await sdk("client/index.js")
-const { StdioClientTransport } = await sdk("client/stdio.js")
+const mcp = p => import(pathToFileURL(require.resolve(`@modelcontextprotocol/client${p}`)).href)
+const { Client } = await mcp("")
+const { StdioClientTransport } = await mcp("/stdio")
 
 const minIdx = process.argv.indexOf("--min-tools")
 const minTools = minIdx > 0 ? Number(process.argv[minIdx + 1]) : 40

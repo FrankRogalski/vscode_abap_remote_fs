@@ -25,7 +25,9 @@
     "clean": "node ../scripts/rm.mjs dist src/vscode/index.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/server": "2.4.0",
     "abapfs": "workspace:*",
     "jsonc-parser": "3.3.1",
     "vscode-abap-remote-fs-client": "workspace:*",

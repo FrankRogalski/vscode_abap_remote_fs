@@ -4,19 +4,26 @@
  */
 import { randomUUID } from "node:crypto"
 import http from "node:http"
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { isInitializeRequest } from "@modelcontextprotocol/server"
+import { StdioServerTransport } from "@modelcontextprotocol/server/stdio"
+import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node"
+import { extensionPath } from "./activate"
 import type { McpConfig } from "./config"
 import { log } from "./log"
 
 type McpServerLike = { connect(t: unknown): Promise<void>; close(): Promise<void> }
 
 async function upstream() {
-  const m: any = await import("upstream:services/mcpServer")
+  const server: any = await import("upstream:services/mcpServer")
+  const tools: any = await import("upstream:services/mcpTools")
+  const skills: any = await import("upstream:services/mcpSkills")
+  const catalog = await skills.loadMcpSkills(
+    skills.mcpSkillsRoot(extensionPath()),
+    skills.isSkillEnabled
+  )
   return {
-    createMcpServer: m.__headlessCreateMcpServer as () => McpServerLike,
-    validateApiKey: m.validateApiKey as (req: http.IncomingMessage) => boolean
+    createMcpServer: () => tools.createMcpServer(catalog) as McpServerLike,
+    validateApiKey: server.validateApiKey as (req: http.IncomingMessage) => boolean
   }
 }
 
@@ -51,7 +58,7 @@ const jsonError = (res: http.ServerResponse, status: number, code: number, messa
 
 export async function serveHttp(cfg: McpConfig): Promise<() => Promise<void>> {
   const { createMcpServer, validateApiKey } = await upstream()
-  const sessions = new Map<string, StreamableHTTPServerTransport>()
+  const sessions = new Map<string, NodeStreamableHTTPServerTransport>()
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || "/", `http://${req.headers.host ?? "localhost"}`)
@@ -72,7 +79,7 @@ export async function serveHttp(cfg: McpConfig): Promise<() => Promise<void>> {
         if (!transport) {
           if (sessionId || !isInitializeRequest(body))
             return jsonError(res, 400, -32000, "Bad Request: no valid session ID provided")
-          const t = new StreamableHTTPServerTransport({
+          const t = new NodeStreamableHTTPServerTransport({
             sessionIdGenerator: () => randomUUID(),
             onsessioninitialized: id => void sessions.set(id, t)
           })
