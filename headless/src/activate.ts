@@ -216,9 +216,6 @@ export async function activateHeadless(cfg: HeadlessConfig): Promise<HeadlessRun
 
   const { registerAllTools } = await import("upstream:services/lm-tools")
   await registerAllTools(context as any)
-  // registered separately in upstream's activate()
-  const { registerChatTools } = await import("upstream:adt/ai/tools")
-  registerChatTools(context as any)
 
   return {
     context,
