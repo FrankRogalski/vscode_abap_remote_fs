@@ -94,7 +94,9 @@ export default defineConfig({
   // optional native/browser-only packages pulled in by UI code paths never used headless
   inputOptions: {
     external: [/^@playwright\//, /^playwright(-core)?$/, "keytar", "bufferutil", "utf-8-validate"],
-    resolve: { alias: { vscode: at("src/vscode/index.ts") } }
+    resolve: {
+      alias: { vscode: at("src/vscode/index.ts"), kerberos: at("src/overrides/kerberos.ts") }
+    }
   },
   outputOptions: { codeSplitting: false, banner: "#!/usr/bin/env node" },
   plugins: [upstreamPlugin, copyAssets]

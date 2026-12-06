@@ -173,7 +173,7 @@ Some upstream behaviour depends on the editor itself and is adapted or unavailab
 - **UI output.** SQL `displayMode: "ui"`, Mermaid webviews and "open in editor" have no screen to
   render on. Use `displayMode: "internal"` or `"download_to_file"` for SQL.
 - **Debugger tools.** These drive a VS Code debug session and are not functional headless.
-- **Authentication.** `basic` and `cert` work. `browser_sso`, `kerberos` and `oauth_onprem` need a
+- **Authentication.** `basic` and `cert` work. `kerberos` is stubbed out (native addon). `browser_sso` and `oauth_onprem` need a
   browser or Windows SSPI and are untested headless.
 
 ## How it works
