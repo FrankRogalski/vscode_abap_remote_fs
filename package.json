@@ -2,7 +2,7 @@
   "name": "vscode-abap-remote-fs",
   "displayName": "ABAP remote filesystem",
   "description": "VS Code-based Agentic AI Platform for SAP ABAP Development",
-  "version": "2.17.0",
+  "version": "2.17.1",
   "publisher": "murbani",
   "publishConfig": {
     "access": "restricted",
@@ -1279,6 +1279,9 @@
             "connectionId"
           ]
         },
+        "tags": [
+          "abap-fs"
+        ],
         "when": "abapfs:extensionActive && !abapfs:noSapConnected"
       },
       {
