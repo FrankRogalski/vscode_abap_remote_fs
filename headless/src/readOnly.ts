@@ -70,6 +70,7 @@ export const TOOL_ACCESS: Record<string, Rule> = {
   abapfs_export_adt_discovery: "read",
   // executes code on the system
   abapfs_run_unit_tests: "write",
+  abapfs_get_sap_webgui_url: "write", // signed-in WebGUI session: any transaction, so it can change the system
   abapfs_run_class: "write", // executes the class (IF_OO_ADT_CLASSRUN), may change data
   abapfs_manage_debug_session: readWhen("action", "status", "stop"),
   abapfs_manage_breakpoints: "write",
